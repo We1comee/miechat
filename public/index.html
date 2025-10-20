@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+        <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#00a884">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MiChat">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="msapplication-TileColor" content="#00a884">
+    <meta name="msapplication-tap-highlight" content="no">
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" href="icons/icon-72x72.png">
+    <link rel="apple-touch-icon" href="icons/icon-152x152.png">
+
+    <!-- Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiChat - Connect with Friends</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        .michat-bg {
+            background: linear-gradient(135deg, #00a884 0%, #1ba87e 50%, #008069 100%);
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="michat-bg min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-6xl w-full grid md:grid-cols-2 gap-12 items-center">
+        <!-- Left Content -->
+        <div class="text-white space-y-8">
+            <div class="space-y-4">
+                <div class="flex items-center space-x-4">
+                    <div class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center">
+                        <i class="fas fa-comments text-3xl text-green-600"></i>
+                    </div>
+                    <h1 class="text-5xl md:text-6xl font-bold">MiChat</h1>
+                </div>
+                <p class="text-xl md:text-2xl opacity-90 font-light">Simple. Secure. Reliable messaging.</p>
+                <p class="text-lg opacity-80">Chat dengan semua pengguna MiChat secara real-time.</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="flex items-center space-x-3 text-lg">
+                    <i class="fas fa-shield-alt text-green-300"></i>
+                    <span>Pesan aman dan terenkripsi</span>
+                </div>
+                <div class="flex items-center space-x-3 text-lg">
+                    <i class="fas fa-bolt text-green-300"></i>
+                    <span>Chat real-time super cepat</span>
+                </div>
+                <div class="flex items-center space-x-3 text-lg">
+                    <i class="fas fa-users text-green-300"></i>
+                    <span>Terhubung dengan semua pengguna</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Login Card -->
+        <div class="login-card rounded-3xl p-8">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-800">Welcome to MiChat</h2>
+                <p class="text-gray-600 mt-2">Login atau buat akun baru</p>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                        <input type="email" id="loginEmail" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                               placeholder="your@email.com">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <input type="password" id="loginPassword" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                               placeholder="Your password">
+                    </div>
+                    
+                    <button onclick="handleLogin()" 
+                            class="w-full bg-green-500 text-white py-4 rounded-lg font-semibold hover:bg-green-600 transition duration-200 shadow-lg">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Continue to MiChat
+                    </button>
+                </div>
+
+                <div class="mt-6 text-center">
+                    <p class="text-gray-600">Don't have an account? 
+                        <button onclick="switchToRegister()" class="text-green-500 font-semibold hover:text-green-600">
+                            Create one
+                        </button>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="hidden">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                        <input type="text" id="registerName" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                               placeholder="Enter your full name" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                        <input type="email" id="registerEmail" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                               placeholder="your@email.com" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <input type="password" id="registerPassword" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                               placeholder="Minimum 6 characters" minlength="6" required>
+                    </div>
+                    
+                    <button onclick="handleRegister()" 
+                            class="w-full bg-green-500 text-white py-4 rounded-lg font-semibold hover:bg-green-600 transition duration-200 shadow-lg">
+                        <i class="fas fa-user-plus mr-2"></i>Create Account
+                    </button>
+                </div>
+
+                <div class="mt-6 text-center">
+                    <p class="text-gray-600">Already have an account? 
+                        <button onclick="switchToLogin()" class="text-green-500 font-semibold hover:text-green-600">
+                            Sign in
+                        </button>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="loading" class="hidden text-center py-8">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mx-auto"></div>
+                <p class="mt-4 text-gray-600">Connecting to MiChat...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert -->
+    <div id="alert" class="fixed top-4 right-4 hidden max-w-sm z-50"></div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyD6bS2HWGg-8k2A8Ii3Y2Jv8QNhLw2ciRs",
+            authDomain: "miechat-a53d0.firebaseapp.com",
+            databaseURL: "https://miechat-a53d0-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "miechat-a53d0",
+            storageBucket: "miechat-a53d0.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef123456"
+        };
+
+        // Initialize Firebase
+        let auth, database;
+        try {
+            const app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            database = firebase.database();
+            console.log('Firebase initialized successfully');
+        } catch (error) {
+            console.error('Firebase initialization error:', error);
+            showAlert('Error initializing Firebase: ' + error.message, 'error');
+        }
+
+        function switchToRegister() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.remove('hidden');
+        }
+
+        function switchToLogin() {
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('loginForm').classList.remove('hidden');
+        }
+
+        function showAlert(message, type = 'error') {
+            const alert = document.getElementById('alert');
+            const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+            alert.className = `fixed top-4 right-4 max-w-sm p-4 rounded-lg ${bgColor} text-white shadow-lg transform transition-all duration-300`;
+            alert.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check' : 'exclamation'}-circle mr-3"></i>
+                    <span class="flex-1">${message}</span>
+                    <button onclick="this.parentElement.parentElement.classList.add('hidden')" class="ml-2">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            alert.classList.remove('hidden');
+            
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 5000);
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('hidden', !show);
+            document.getElementById('loginForm').classList.toggle('hidden', show);
+            document.getElementById('registerForm').classList.toggle('hidden', show);
+        }
+
+        // Check if Firebase is initialized
+        function checkFirebaseInitialized() {
+            if (!auth || !database) {
+                showAlert('Firebase is not initialized. Please refresh the page.', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        // Register Function
+        async function handleRegister() {
+            if (!checkFirebaseInitialized()) return;
+
+            const name = document.getElementById('registerName').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+
+            if (!name || !email || !password) {
+                showAlert('Please fill in all required fields!');
+                return;
+            }
+
+            if (password.length < 6) {
+                showAlert('Password must be at least 6 characters!');
+                return;
+            }
+
+            showLoading(true);
+
+            try {
+                // Check if user already exists
+                const usersSnapshot = await database.ref('users').orderByChild('email').equalTo(email).once('value');
+                if (usersSnapshot.exists()) {
+                    throw new Error('Email already registered!');
+                }
+
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                // Save user data to Realtime Database
+                await database.ref('users/' + user.uid).set({
+                    name: name,
+                    email: email,
+                    photoURL: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=00a884&color=fff&size=128`,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP,
+                    status: 'online',
+                    lastSeen: null,
+                    lastActive: Date.now()
+                });
+
+                showAlert('Account created successfully! Redirecting...', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = 'contacts.html';
+                }, 2000);
+
+            } catch (error) {
+                showLoading(false);
+                showAlert('Registration failed: ' + error.message);
+                console.error('Registration error:', error);
+            }
+        }
+
+        // Login Function
+        async function handleLogin() {
+            if (!checkFirebaseInitialized()) return;
+
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                showAlert('Please enter email and password!');
+                return;
+            }
+
+            showLoading(true);
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                
+                // Update user status
+                await database.ref('users/' + user.uid).update({
+                    status: 'online',
+                    lastSeen: null,
+                    lastActive: Date.now()
+                });
+
+                showAlert('Login successful!', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = 'chat.html';
+                }, 1000);
+
+            } catch (error) {
+                showLoading(false);
+                showAlert('Login failed: ' + error.message);
+                console.error('Login error:', error);
+            }
+        }
+
+        // Test credentials
+        window.addEventListener('load', function() {
+            document.getElementById('loginEmail').value = 'test@example.com';
+            document.getElementById('loginPassword').value = '123456';
+        });
+    </script>
+</body>
+</html>

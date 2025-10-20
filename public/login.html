@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Simple Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .login-box {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+        
+        h1 {
+            color: #128C7E;
+            margin-bottom: 1rem;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #25D366;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #25D366;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background: #128C7E;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h1>💬 Simple Chat</h1>
+        <p style="color: #666; margin-bottom: 1rem;">Masukkan nama Anda untuk mulai chat</p>
+        
+        <input type="text" id="username" placeholder="Nama Anda">
+        <button onclick="login()">Masuk ke Chat</button>
+    </div>
+
+    <script>
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            
+            if (!username) {
+                alert('Masukkan nama dulu!');
+                return;
+            }
+            
+            // Simpan ke localStorage
+            localStorage.setItem('currentUser', username);
+            
+            // Redirect ke contacts
+            window.location.href = '/contacts';
+        }
+        
+        // Enter key support
+        document.getElementById('username').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+        
+        // Auto focus
+        document.getElementById('username').focus();
+    </script>
+</body>
+</html>

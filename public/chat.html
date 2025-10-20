@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#00a884">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MiChat">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="msapplication-TileColor" content="#00a884">
+    <meta name="msapplication-tap-highlight" content="no">
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" href="icons/icon-72x72.png">
+    <link rel="apple-touch-icon" href="icons/icon-152x152.png">
+
+    <!-- Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- PWA Script -->
+    <script src="app.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiChat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        .michat-chat-area {
+            background: #efeae2;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%2300a884' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+        .message-received {
+            background: #ffffff;
+            border-radius: 7.5px 7.5px 7.5px 0;
+            box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+        }
+        .message-sent {
+            background: #d9fdd3;
+            border-radius: 7.5px 7.5px 0 7.5px;
+            box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="h-screen bg-gray-100">
+    <!-- Chat Container -->
+    <div class="flex h-full max-w-4xl mx-auto bg-white shadow-lg">
+        <!-- Chat Area -->
+        <div class="flex-1 flex flex-col michat-chat-area">
+            <!-- Chat Header -->
+            <div class="bg-[#f0f2f5] px-4 py-3 flex items-center justify-between border-b border-[#e9edef]">
+                <div class="flex items-center space-x-3">
+                    <button onclick="goToContacts()" class="w-10 h-10 rounded-full hover:bg-gray-200 flex items-center justify-center lg:hidden">
+                        <i class="fas fa-arrow-left text-gray-600"></i>
+                    </button>
+                    <img id="partnerImage" src="" alt="Profile" class="w-10 h-10 rounded-full">
+                    <div id="partnerInfo">
+                        <div class="font-semibold text-gray-800" id="partnerName">Select a contact</div>
+                        <div class="text-gray-500 text-sm" id="partnerStatus">
+                            Tap the button below to start chatting
+                        </div>
+                    </div>
+                </div>
+                <div class="flex space-x-4 text-gray-500">
+                    <button onclick="goToContacts()" class="hover:text-gray-700 lg:hidden">
+                        <i class="fas fa-users"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Area - Show when chat is selected -->
+            <div class="flex-1 overflow-y-auto p-4 scrollbar-thin hidden" id="messagesContainer">
+                <div class="messages space-y-2" id="messages">
+                    <!-- Messages will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Welcome Screen - Show when no chat is selected -->
+            <div class="flex-1 flex flex-col items-center justify-center p-8 text-center" id="welcomeScreen">
+                <div class="w-32 h-32 bg-green-100 rounded-full flex items-center justify-center mb-6">
+                    <i class="fas fa-comments text-green-500 text-4xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Welcome to MiChat</h2>
+                <p class="text-gray-600 mb-8 max-w-md">
+                    Start a conversation by selecting a contact from your list. 
+                    Send messages, share photos, and stay connected with your friends.
+                </p>
+                <button onclick="goToContacts()" class="px-8 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition duration-200 font-semibold">
+                    <i class="fas fa-users mr-2"></i>Select Contact
+                </button>
+                
+                <div class="mt-12 grid grid-cols-3 gap-8 max-w-2xl">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-shield-alt text-blue-500"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-gray-800">Secure</p>
+                        <p class="text-xs text-gray-600">End-to-end encryption</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-bolt text-purple-500"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-gray-800">Fast</p>
+                        <p class="text-xs text-gray-600">Real-time messaging</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-smile text-orange-500"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-gray-800">Simple</p>
+                        <p class="text-xs text-gray-600">Easy to use</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message Input -->
+            <div class="bg-[#f0f2f5] p-3 hidden" id="messageInputContainer">
+                <div class="flex items-center space-x-2">
+                    <button class="w-10 h-10 text-gray-500 hover:text-gray-700 flex items-center justify-center">
+                        <i class="fas fa-smile"></i>
+                    </button>
+                    <button class="w-10 h-10 text-gray-500 hover:text-gray-700 flex items-center justify-center">
+                        <i class="fas fa-paperclip"></i>
+                    </button>
+                    <div class="flex-1 bg-white rounded-lg border border-gray-300">
+                        <input type="text" id="messageInput" 
+                               class="w-full px-4 py-2 bg-transparent border-none focus:outline-none"
+                               placeholder="Type a message">
+                    </div>
+                    <button onclick="sendMessage()" 
+                            class="w-10 h-10 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar - Visible on larger screens -->
+        <div class="w-80 border-l border-gray-300 bg-white hidden lg:block">
+            <div class="p-4 border-b border-gray-200">
+                <h3 class="font-semibold text-gray-800">Quick Actions</h3>
+            </div>
+            <div class="p-4">
+                <button onclick="goToContacts()" class="w-full bg-green-500 text-white py-3 rounded-lg hover:bg-green-600 transition duration-200 font-semibold mb-4">
+                    <i class="fas fa-user-plus mr-2"></i>New Chat
+                </button>
+                
+                <div class="space-y-2">
+                    <button class="w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                        <i class="fas fa-users mr-3 text-blue-500"></i>New Group
+                    </button>
+                    <button class="w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                        <i class="fas fa-broadcast-tower mr-3 text-purple-500"></i>New Status
+                    </button>
+                    <button class="w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                        <i class="fas fa-cog mr-3 text-gray-500"></i>Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyD6bS2HWGg-8k2A8Ii3Y2Jv8QNhLw2ciRs",
+            authDomain: "miechat-a53d0.firebaseapp.com",
+            databaseURL: "https://miechat-a53d0-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "miechat-a53d0",
+            storageBucket: "miechat-a53d0.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef123456"
+        };
+
+        // Initialize Firebase
+        let auth, database;
+        try {
+            const app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            database = firebase.database();
+            console.log('Firebase initialized successfully');
+        } catch (error) {
+            console.error('Firebase initialization error:', error);
+        }
+
+        let currentUser = null;
+        let currentChatUser = null;
+        let messagesRef = null;
+
+        // Initialize App
+        function initializeApp() {
+            if (!auth) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            auth.onAuthStateChanged(async (user) => {
+                if (!user) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                currentUser = user;
+                console.log('User logged in:', user.email);
+                
+                // Check if we have a selected chat user from contacts page
+                const selectedChatUser = localStorage.getItem('selectedChatUser');
+                if (selectedChatUser) {
+                    const userData = JSON.parse(selectedChatUser);
+                    startChat(userData.uid, userData);
+                    localStorage.removeItem('selectedChatUser'); // Clear after use
+                } else {
+                    showWelcomeScreen();
+                }
+                
+                setupEventListeners();
+            });
+        }
+
+        function showWelcomeScreen() {
+            document.getElementById('welcomeScreen').classList.remove('hidden');
+            document.getElementById('messagesContainer').classList.add('hidden');
+            document.getElementById('messageInputContainer').classList.add('hidden');
+        }
+
+        function showChatInterface() {
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('messagesContainer').classList.remove('hidden');
+            document.getElementById('messageInputContainer').classList.remove('hidden');
+        }
+
+        function startChat(userId, userData) {
+            currentChatUser = { uid: userId, ...userData };
+            
+            // Update UI
+            document.getElementById('partnerName').textContent = userData.name;
+            document.getElementById('partnerImage').src = userData.photoURL;
+            document.getElementById('partnerStatus').textContent = 'online';
+            
+            showChatInterface();
+            loadMessages(userId);
+        }
+
+        function loadMessages(otherUserId) {
+            const chatId = getChatId(currentUser.uid, otherUserId);
+            
+            if (messagesRef) {
+                messagesRef.off();
+            }
+            
+            messagesRef = database.ref('messages/' + chatId);
+            
+            const messagesContainer = document.getElementById('messages');
+            messagesContainer.innerHTML = '';
+            
+            messagesRef.orderByChild('timestamp').on('value', (snapshot) => {
+                const messages = snapshot.val();
+                messagesContainer.innerHTML = '';
+                
+                if (!messages) {
+                    showWelcomeMessage();
+                    return;
+                }
+                
+                const messagesArray = Object.keys(messages).map(key => ({
+                    id: key,
+                    ...messages[key]
+                })).sort((a, b) => a.timestamp - b.timestamp);
+                
+                messagesArray.forEach(message => {
+                    addMessageToChat(message);
+                });
+                
+                scrollToBottom();
+            });
+        }
+
+        function showWelcomeMessage() {
+            const messagesContainer = document.getElementById('messages');
+            messagesContainer.innerHTML = `
+                <div class="text-center text-gray-500 py-8">
+                    <img src="${currentChatUser.photoURL}" alt="${currentChatUser.name}" class="w-20 h-20 rounded-full mx-auto mb-4">
+                    <div class="font-semibold text-gray-800">${currentChatUser.name}</div>
+                    <div class="text-sm mt-1">${currentChatUser.email}</div>
+                    <div class="text-xs mt-4">You're now connected on MiChat</div>
+                    <div class="text-xs mt-2">Send a message to start the conversation</div>
+                </div>
+            `;
+        }
+
+        function addMessageToChat(message) {
+            const messagesContainer = document.getElementById('messages');
+            const isSent = message.senderId === currentUser.uid;
+            
+            const messageElement = document.createElement('div');
+            messageElement.className = `flex ${isSent ? 'justify-end' : 'justify-start'} mb-2`;
+            
+            messageElement.innerHTML = `
+                <div class="max-w-xs lg:max-w-md ${isSent ? 'message-sent' : 'message-received'} px-3 py-2">
+                    <div class="text-sm text-gray-800">${message.text}</div>
+                    <div class="text-xs ${isSent ? 'text-green-600' : 'text-gray-500'} text-right mt-1">
+                        ${formatTime(message.timestamp)}
+                    </div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageElement);
+        }
+
+        function scrollToBottom() {
+            const messagesContainer = document.getElementById('messagesContainer');
+            setTimeout(() => {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 100);
+        }
+
+        async function sendMessage() {
+            if (!currentChatUser) return;
+            
+            const messageInput = document.getElementById('messageInput');
+            const text = messageInput.value.trim();
+            
+            if (!text) return;
+            
+            const chatId = getChatId(currentUser.uid, currentChatUser.uid);
+            const timestamp = Date.now();
+            const messageId = generateMessageId();
+            
+            const messageData = {
+                id: messageId,
+                text: text,
+                senderId: currentUser.uid,
+                receiverId: currentChatUser.uid,
+                timestamp: timestamp,
+                read: false,
+                type: 'text'
+            };
+            
+            try {
+                await database.ref('messages/' + chatId + '/' + messageId).set(messageData);
+                
+                // Update last message
+                await database.ref('lastMessages/' + chatId).set({
+                    text: text,
+                    timestamp: timestamp,
+                    senderId: currentUser.uid,
+                    messageId: messageId
+                });
+                
+                messageInput.value = '';
+                
+            } catch (error) {
+                console.error('Error sending message:', error);
+                alert('Error sending message: ' + error.message);
+            }
+        }
+
+        // Utility Functions
+        function getChatId(userId1, userId2) {
+            return [userId1, userId2].sort().join('_');
+        }
+
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            }).toLowerCase();
+        }
+
+        function generateMessageId() {
+            return 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function setupEventListeners() {
+            const messageInput = document.getElementById('messageInput');
+            
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        }
+
+        function goToContacts() {
+            window.location.href = 'contacts.html';
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+    </script>
+</body>
+</html>

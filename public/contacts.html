@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<!-- PWA Meta Tags -->
+<meta name="theme-color" content="#00a884">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MiChat">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="msapplication-TileColor" content="#00a884">
+<meta name="msapplication-tap-highlight" content="no">
+
+<!-- Icons -->
+<link rel="icon" type="image/png" href="icons/icon-72x72.png">
+<link rel="apple-touch-icon" href="icons/icon-152x152.png">
+
+<!-- Manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- PWA Script -->
+<script src="app.js"></script>  
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiChat - Contacts</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        .michat-bg {
+            background: linear-gradient(135deg, #00a884 0%, #1ba87e 50%, #008069 100%);
+        }
+        .contacts-container {
+            background: #f0f2f5;
+        }
+        .contact-hover:hover {
+            background: #f5f6f6;
+        }
+        .online-pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="michat-bg min-h-screen">
+    <!-- Header -->
+    <div class="bg-white shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button onclick="goBack()" class="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center">
+                        <i class="fas fa-arrow-left text-gray-600"></i>
+                    </button>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800">Select Contact</h1>
+                        <p class="text-sm text-gray-600">Chat with MiChat users</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <img id="currentUserPhoto" src="" alt="Profile" class="w-10 h-10 rounded-full bg-gray-300">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="bg-white border-b">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="fas fa-search text-gray-400"></i>
+                </div>
+                <input type="text" id="searchContacts" 
+                       class="w-full pl-10 pr-4 py-3 bg-gray-100 border-none rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-green-500"
+                       placeholder="Search contacts...">
+            </div>
+        </div>
+    </div>
+
+    <!-- Contacts List -->
+    <div class="max-w-4xl mx-auto bg-white min-h-screen contacts-container">
+        <div class="p-4">
+            <div class="bg-white rounded-lg shadow-sm">
+                <!-- New Chat Header -->
+                <div class="p-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-800">All Contacts</h2>
+                    <p class="text-sm text-gray-600 mt-1">Tap on a contact to start chatting</p>
+                </div>
+
+                <!-- Contacts List -->
+                <div class="max-h-[calc(100vh-200px)] overflow-y-auto scrollbar-thin" id="contactsList">
+                    <div class="text-center text-gray-500 py-8">
+                        <i class="fas fa-users text-3xl mb-3 opacity-50"></i>
+                        <p class="text-sm">Loading contacts...</p>
+                    </div>
+                </div>
+
+                <!-- No Users Message -->
+                <div id="noUsersMessage" class="hidden text-center py-8">
+                    <i class="fas fa-user-plus text-4xl text-gray-300 mb-4"></i>
+                    <h3 class="text-lg font-semibold text-gray-600 mb-2">No contacts yet</h3>
+                    <p class="text-gray-500 text-sm mb-4">Tell your friends to join MiChat!</p>
+                    <button onclick="inviteFriends()" class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition duration-200">
+                        <i class="fas fa-share-alt mr-2"></i>Invite Friends
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mx-auto mb-4"></div>
+            <p class="text-gray-600">Loading chat...</p>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyD6bS2HWGg-8k2A8Ii3Y2Jv8QNhLw2ciRs",
+            authDomain: "miechat-a53d0.firebaseapp.com",
+            databaseURL: "https://miechat-a53d0-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "miechat-a53d0",
+            storageBucket: "miechat-a53d0.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef123456"
+        };
+
+        // Initialize Firebase
+        let auth, database;
+        try {
+            const app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            database = firebase.database();
+            console.log('Firebase initialized successfully');
+        } catch (error) {
+            console.error('Firebase initialization error:', error);
+        }
+
+        let currentUser = null;
+
+        // Utility Functions
+        function getLastSeenText(lastActive) {
+            if (!lastActive) return '';
+            
+            const diff = Date.now() - lastActive;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            
+            if (minutes < 5) return 'now';
+            if (minutes < 60) return `${minutes}m ago`;
+            if (hours < 24) return `${hours}h ago`;
+            return `${days}d ago`;
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return '';
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            }).toLowerCase();
+        }
+
+        // Initialize App
+        function initializeApp() {
+            if (!auth) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            auth.onAuthStateChanged(async (user) => {
+                if (!user) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                currentUser = user;
+                console.log('User logged in:', user.email);
+                await loadUserData();
+                await loadAllUsers();
+                setupEventListeners();
+            });
+        }
+
+        // Load current user data
+        async function loadUserData() {
+            try {
+                const userSnapshot = await database.ref('users/' + currentUser.uid).once('value');
+                const userData = userSnapshot.val();
+                
+                if (userData) {
+                    document.getElementById('currentUserPhoto').src = userData.photoURL;
+                    
+                    await database.ref('users/' + currentUser.uid).update({
+                        status: 'online',
+                        lastSeen: null,
+                        lastActive: Date.now()
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        }
+
+        // Load all users
+        async function loadAllUsers() {
+            const usersRef = database.ref('users');
+            
+            usersRef.on('value', async (snapshot) => {
+                const users = snapshot.val();
+                const contactsList = document.getElementById('contactsList');
+                const noUsersMessage = document.getElementById('noUsersMessage');
+
+                if (!users || Object.keys(users).length <= 1) {
+                    contactsList.innerHTML = '';
+                    noUsersMessage.classList.remove('hidden');
+                    return;
+                }
+
+                noUsersMessage.classList.add('hidden');
+                contactsList.innerHTML = '';
+
+                let hasOtherUsers = false;
+                const userPromises = [];
+
+                Object.keys(users).forEach(userId => {
+                    if (userId === currentUser.uid) return;
+                    
+                    hasOtherUsers = true;
+                    const user = users[userId];
+                    
+                    // Get last message for this chat
+                    const chatId = getChatId(currentUser.uid, userId);
+                    userPromises.push(
+                        database.ref('lastMessages/' + chatId).once('value').then(lastMessageSnapshot => {
+                            const lastMessage = lastMessageSnapshot.val();
+                            return { userId, user, lastMessage };
+                        })
+                    );
+                });
+
+                if (!hasOtherUsers) {
+                    contactsList.innerHTML = '';
+                    noUsersMessage.classList.remove('hidden');
+                    return;
+                }
+
+                Promise.all(userPromises).then(results => {
+                    results.forEach(({ userId, user, lastMessage }) => {
+                        const lastSeen = getLastSeenText(user.lastActive);
+                        const unreadCount = getUnreadCount(userId);
+                        
+                        const contactElement = createContactElement(userId, user, lastMessage, lastSeen, unreadCount);
+                        contactsList.appendChild(contactElement);
+                    });
+                });
+            });
+        }
+
+        function getChatId(userId1, userId2) {
+            return [userId1, userId2].sort().join('_');
+        }
+
+        function getUnreadCount(userId) {
+            // Implementation for unread count
+            return 0; // Placeholder
+        }
+
+        function createContactElement(userId, user, lastMessage, lastSeen, unreadCount) {
+            const contactElement = document.createElement('div');
+            contactElement.className = `flex items-center p-4 cursor-pointer contact-hover border-b border-gray-100`;
+            contactElement.onclick = () => startChat(userId, user);
+            
+            const lastMessageText = lastMessage ? 
+                (lastMessage.senderId === currentUser.uid ? 'You: ' : '') + lastMessage.text : 
+                'Start a conversation';
+            
+            const lastMessageTime = lastMessage ? formatTime(lastMessage.timestamp) : '';
+            
+            contactElement.innerHTML = `
+                <div class="relative flex-shrink-0">
+                    <img src="${user.photoURL}" alt="${user.name}" class="w-12 h-12 rounded-full">
+                    ${user.status === 'online' || (user.lastActive && (Date.now() - user.lastActive) < 300000) ? 
+                        '<div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full online-pulse"></div>' : 
+                        '<div class="absolute bottom-0 right-0 w-3 h-3 bg-gray-400 border-2 border-white rounded-full"></div>'}
+                </div>
+                <div class="flex-1 min-w-0 ml-3">
+                    <div class="flex justify-between items-baseline">
+                        <div class="font-semibold text-gray-800 truncate">${user.name}</div>
+                        <div class="text-xs text-gray-500 ml-2 whitespace-nowrap">${lastMessageTime}</div>
+                    </div>
+                    <div class="flex justify-between items-center mt-1">
+                        <div class="text-sm text-gray-600 truncate flex-1">${lastMessageText}</div>
+                        ${unreadCount > 0 ? `
+                            <div class="bg-green-500 text-white text-xs rounded-full px-2 py-1 min-w-5 h-5 flex items-center justify-center ml-2">
+                                ${unreadCount}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1">
+                        ${user.status === 'online' || (user.lastActive && (Date.now() - user.lastActive) < 300000) ? 
+                            '<span class="text-green-500">● Online</span>' : 
+                            `Last seen ${lastSeen}`}
+                    </div>
+                </div>
+                <div class="ml-2 text-gray-400">
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            `;
+            
+            return contactElement;
+        }
+
+        // Start chat with user
+        function startChat(userId, userData) {
+            showLoading();
+            
+            // Store selected user data for chat.html
+            localStorage.setItem('selectedChatUser', JSON.stringify({
+                uid: userId,
+                ...userData
+            }));
+            
+            // Redirect to chat page after a brief delay
+            setTimeout(() => {
+                window.location.href = 'chat.html';
+            }, 500);
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        function setupEventListeners() {
+            // Search functionality
+            document.getElementById('searchContacts').addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+                const contacts = document.querySelectorAll('#contactsList > div');
+                
+                let hasVisibleContacts = false;
+                
+                contacts.forEach(contact => {
+                    const name = contact.querySelector('.font-semibold').textContent.toLowerCase();
+                    if (name.includes(searchTerm)) {
+                        contact.classList.remove('hidden');
+                        hasVisibleContacts = true;
+                    } else {
+                        contact.classList.add('hidden');
+                    }
+                });
+
+                // Show/hide no users message based on search results
+                const noUsersMessage = document.getElementById('noUsersMessage');
+                if (!hasVisibleContacts && searchTerm.length > 0) {
+                    noUsersMessage.classList.remove('hidden');
+                    noUsersMessage.innerHTML = `
+                        <i class="fas fa-search text-4xl text-gray-300 mb-4"></i>
+                        <h3 class="text-lg font-semibold text-gray-600 mb-2">No contacts found</h3>
+                        <p class="text-gray-500 text-sm">No users match your search</p>
+                    `;
+                } else if (!hasVisibleContacts) {
+                    noUsersMessage.classList.remove('hidden');
+                } else {
+                    noUsersMessage.classList.add('hidden');
+                }
+            });
+        }
+
+        function goBack() {
+            window.location.href = 'chat.html';
+        }
+
+        function inviteFriends() {
+            // Simulate invite functionality
+            const inviteText = "Join me on MiChat! Let's chat together 🚀";
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Join MiChat',
+                    text: inviteText,
+                    url: window.location.origin
+                });
+            } else {
+                // Fallback: copy to clipboard
+                navigator.clipboard.writeText(inviteText).then(() => {
+                    alert('Invitation copied to clipboard!');
+                });
+            }
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+    </script>
+</body>
+</html>
